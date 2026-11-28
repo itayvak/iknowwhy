@@ -7,7 +7,7 @@
 An Android app that asks one honest question before you open the apps that eat your time,
 then shows you what really happened.
 
-Android 12+ · Material You · No account, no ads, nothing leaves your phone
+Android 12+ · Material You · No account, no ads, nothing leaves your phone · Open source (MIT)
 
 </div>
 
@@ -109,6 +109,10 @@ That's it. Open one of them and say hello to the gate.
 - On-device SQLite storage
 - Android 16 Live Updates (`Notification.ProgressStyle`)
 - Google Fonts via downloadable fonts
+
+## License
+
+[MIT](LICENSE). Use it, fork it, make it yours.
 
 ---
 
