@@ -7,7 +7,7 @@
 An Android app that asks one honest question before you open the apps that eat your time,
 then shows you what really happened.
 
-Android 12+ · Material You · No account, no ads, nothing leaves your phone · Open source (MIT)
+No account, no ads, nothing leaves your phone
 
 </div>
 
@@ -34,12 +34,12 @@ video, games, anything.
 
 Answer, tap **Open**, and you're in. Changed your mind? **Go back** takes you home, no harm done.
 
-**3. Watch the clock, live.** While you're in the app, a live session timer runs in your
+**3. Watch the clock.** While you're in the app, a live session timer runs in your
 notifications. On Android 16 it becomes a Live Update pinned at the top of the notification shade
-and on the lock screen. It fills up toward the time you planned and **turns red the moment you
-go over**.
+and on the lock screen. It fills up toward the time you planned and turns red the moment you
+go over.
 
-**4. See the truth.** Every open is saved with your answers, the time you planned and the time
+**4. Analyze.** Every open is saved with your answers, the time you planned and the time
 you actually spent.
 
 ## Features
@@ -51,9 +51,9 @@ you actually spent.
 
 ### 🤫 The secret skip
 Showing a friend a post shouldn't mean a questionnaire in front of them. As the gate appears, the
-screen stays blank for half a second. **Touch it with two fingers during that moment** and the app
+screen stays blank for half a second. **Quickly touch it with two fingers during that moment** and the app
 opens right away, before anyone sees a thing. These opens are still logged and timed, and marked as
-*Quick open* in your history.
+"*Quick open*" in your history.
 
 ### ⏱️ Live session timer
 - Counts up while you're in the app and pauses while the screen is off.
@@ -88,27 +88,7 @@ I Know Why is built to be the opposite of the apps it helps you with.
 
 ## Getting started
 
-I Know Why isn't on the Play Store yet. To try it, build it from source:
-
-1. Clone this repo and open it in [Android Studio](https://developer.android.com/studio).
-2. Connect a phone running **Android 12 or newer** and press **Run**.
-3. In the app:
-   - Tap **Open settings** and turn on **I Know Why** under Accessibility. This is how it notices
-     when a tracked app opens.
-     > If Android says the setting is restricted (common for apps installed outside the Play Store),
-     > go to **Settings → Apps → I Know Why → ⋮ → Allow restricted settings**, then try again.
-   - Tap **Allow notifications** to get the live session timer.
-   - Switch on the apps you want to track.
-
-That's it. Open one of them and say hello to the gate.
-
-## Built with
-
-- Kotlin and Jetpack Compose with Material 3
-- An Android accessibility service, for detecting the app in front and drawing the gate
-- On-device SQLite storage
-- Android 16 Live Updates (`Notification.ProgressStyle`)
-- Google Fonts via downloadable fonts
+I Know Why isn't on the Play Store yet. To try it, clone this repo and build it from the source.
 
 ## License
 
