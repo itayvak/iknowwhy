@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Dark window background so nothing flashes white in dark mode (startup, transitions). -->
+    <style name="Theme.IKnowWhy" parent="android:Theme.Material.NoActionBar" />
+</resources>

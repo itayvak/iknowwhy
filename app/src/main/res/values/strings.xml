@@ -1,0 +1,92 @@
+<resources>
+    <string name="app_name">I Know Why</string>
+    <string name="accessibility_service_description">Detects when you open an app you chose to track, so I Know Why can ask \"Are you sure?\" first. It does not read the content of your screen.</string>
+
+    <string name="access_needed_title">Accessibility access needed</string>
+    <string name="access_needed_body">Turn on I Know Why under Accessibility so it can notice when a tracked app opens.</string>
+    <string name="access_open_settings">Open settings</string>
+
+    <string name="search_apps">Search apps</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_no_results">No apps match \"%1$s\"</string>
+
+    <string name="notif_needed_title">Live session timer</string>
+    <string name="notif_needed_body">Allow notifications to see how long you\'ve been in a tracked app, live. It turns red when you pass your planned time.</string>
+    <string name="notif_allow">Allow notifications</string>
+
+    <string name="session_channel_name">Session timer</string>
+    <string name="session_channel_description">Live timer while you use a tracked app</string>
+    <string name="session_planned">Planned %1$s</string>
+    <string name="session_over_plan">Over your %1$s plan</string>
+    <string name="session_no_plan">Quick open · no plan</string>
+    <string name="session_paused">Paused at %1$s</string>
+
+    <string name="tracked_apps">Tracked apps</string>
+    <string name="all_apps">All apps</string>
+    <plurals name="opened_count">
+        <item quantity="one">Opened %1$d time</item>
+        <item quantity="other">Opened %1$d times</item>
+    </plurals>
+
+    <string name="navigate_back">Back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_gate">Gate popup</string>
+    <string name="settings_gate_title_label">Popup title</string>
+    <string name="settings_gate_title_help">Shown at the top of the popup before a tracked app opens. Leave empty for the default. %1$d/%2$d</string>
+    <string name="settings_reset_default">Reset to default</string>
+    <string name="settings_preview">Preview</string>
+    <string name="settings_section_danger">Danger zone</string>
+    <string name="settings_clear_body">Permanently delete your open history, session times, tracked apps and settings.</string>
+    <string name="settings_clear_button">Delete all data</string>
+    <string name="settings_clear_done">All data deleted.</string>
+    <string name="settings_clear_dialog_title">Delete all data?</string>
+    <string name="settings_clear_dialog_body">This permanently deletes every logged open with your answers and session times, your tracked apps list, and your custom popup title. It cannot be undone.</string>
+    <string name="settings_clear_dialog_field">Type %1$s to confirm</string>
+    <string name="settings_clear_confirm">Delete</string>
+    <string name="settings_clear_cancel">Cancel</string>
+    <string name="history_empty">No opens yet. They\'ll show up here after you open this app through the gate.</string>
+    <string name="history_reason_label">Why</string>
+    <string name="history_alternative_label">Instead I could</string>
+    <string name="tab_history">History</string>
+    <string name="tab_stats">Stats</string>
+    <string name="stats_day">Day</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_avg_day">Daily avg</string>
+    <string name="stats_avg_week">Weekly avg</string>
+    <string name="stats_avg_month">Monthly avg</string>
+    <string name="stats_opens">Opens</string>
+    <string name="stats_week_of">Week of %1$s</string>
+    <string name="stats_bucket_summary">%1$s used · %2$s planned · %3$s</string>
+    <plurals name="stats_opens_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d opens</item>
+    </plurals>
+    <string name="stats_legend_actual">Actual</string>
+    <string name="stats_legend_planned">Planned</string>
+    <string name="stats_empty">No usage recorded in this period yet.</string>
+    <string name="stats_note">Each session counts toward the day it was opened. Planned time only includes sessions whose usage was timed. Tap a bar for details.</string>
+
+    <string name="history_planned">Planned</string>
+    <string name="history_actual">Actual</string>
+    <string name="history_not_tracked">Not tracked</string>
+    <string name="history_over">%1$s over</string>
+    <string name="history_within_plan">Within plan</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="history_quick_open_badge">Quick open</string>
+    <string name="history_quick_open_note">Opened with Quick open, so the questions were skipped.</string>
+    <string name="history_no_answers">Opened before the form existed, so there are no answers.</string>
+
+    <string name="gate_title">Are you sure?</string>
+    <string name="gate_reason_label">Why am I opening %1$s?</string>
+    <string name="gate_alternative_label">What else could I do instead?</string>
+    <string name="gate_minutes_label">How long do I want to spend?</string>
+    <string name="gate_minutes_suffix">min</string>
+    <string name="gate_minutes_quick">%1$d min</string>
+    <string name="gate_confirm">Open %1$s</string>
+    <string name="gate_go_back">Go back</string>
+</resources>
