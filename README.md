@@ -68,12 +68,6 @@ could have done instead, and **planned vs. actual time** at a glance.
 Bar charts of your real usage **by day, week or month**, with your planned time marked on each bar.
 Tap a bar for the details: time used, time planned, number of opens.
 
-### 🎨 Made to feel at home
-- Material You: colors follow your wallpaper.
-- Light and dark themes.
-- Google Sans typography.
-- Themed icon support on Android 13+.
-
 ## Privacy
 
 I Know Why is built to be the opposite of the apps it helps you with.
