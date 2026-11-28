@@ -88,9 +88,10 @@ class AppRepository private constructor(context: Context) {
         _overPlanAlert.value = true
         scope.launch {
             db.writableDatabase.apply {
+                delete(TABLE_EDITS, null, null)
                 delete(TABLE_EVENTS, null, null)
                 // Restart ids from 1, as on a fresh install.
-                delete("sqlite_sequence", "name = ?", arrayOf(TABLE_EVENTS))
+                delete("sqlite_sequence", "name IN (?, ?)", arrayOf(TABLE_EVENTS, TABLE_EDITS))
             }
             _openCounts.value = emptyMap()
             changes.update { it + 1 }
@@ -137,27 +138,71 @@ class AppRepository private constructor(context: Context) {
         }
     }
 
+    /**
+     * Corrects an open's tracked time. Recorded as a change in the edit log, so the time that was
+     * originally recorded stays in [TABLE_EVENTS] untouched; views show the latest correction.
+     */
+    suspend fun editSessionTime(eventId: Long, newActualMillis: Long) = withContext(Dispatchers.IO) {
+        val previous = queryEvent(eventId)?.actualMillis
+        logEdit(eventId, EDIT_TIME, previous, newActualMillis)
+        changes.update { it + 1 }
+    }
+
+    /**
+     * Deletes an open from history, stats and counts. Recorded as a change in the edit log; the
+     * original row stays in the database, only hidden.
+     */
+    suspend fun deleteOpen(eventId: Long) = withContext(Dispatchers.IO) {
+        logEdit(eventId, EDIT_DELETE, previousValue = null, newValue = null)
+        _openCounts.value = queryCounts()
+        changes.update { it + 1 }
+    }
+
+    private fun logEdit(eventId: Long, kind: String, previousValue: Long?, newValue: Long?) {
+        val values = ContentValues().apply {
+            put(COL_EDIT_EVENT_ID, eventId)
+            put(COL_EDIT_KIND, kind)
+            put(COL_EDIT_PREVIOUS, previousValue)
+            put(COL_EDIT_NEW, newValue)
+            put(COL_EDIT_TIME, System.currentTimeMillis())
+        }
+        db.writableDatabase.insert(TABLE_EDITS, null, values)
+    }
+
     /** Raw events, oldest first. Groundwork for future graphs. */
     suspend fun events(): List<OpenEvent> = withContext(Dispatchers.IO) {
-        queryEvents(selection = null, args = null, order = "$COL_TIME ASC")
+        queryEvents(packageName = null, newestFirst = false)
     }
 
     /** One app's events, newest first; re-emits whenever the log changes. */
     fun eventsFor(packageName: String): Flow<List<OpenEvent>> =
         changes.map {
             withContext(Dispatchers.IO) {
-                queryEvents("$COL_PACKAGE = ?", arrayOf(packageName), "$COL_TIME DESC")
+                queryEvents(packageName, newestFirst = true)
             }
         }
 
-    private fun queryEvents(selection: String?, args: Array<String>?, order: String): List<OpenEvent> =
-        db.readableDatabase.query(
-            TABLE_EVENTS,
-            arrayOf(COL_ID, COL_PACKAGE, COL_TIME, COL_REASON, COL_ALTERNATIVE, COL_MINUTES, COL_ACTUAL_MILLIS, COL_QUICK_OPEN),
-            selection, args, null, null, order
-        ).use { c ->
+    /**
+     * Events as the user sees them: deleted opens left out, and the latest time correction (if
+     * any) applied over the recorded time. [recordedActualMillis] keeps the original.
+     */
+    private fun queryEvents(packageName: String?, newestFirst: Boolean, eventId: Long? = null): List<OpenEvent> {
+        val where = buildList {
+            add(NOT_DELETED)
+            if (packageName != null) add("e.$COL_PACKAGE = ?")
+            if (eventId != null) add("e.$COL_ID = ?")
+        }.joinToString(" AND ")
+        val args = listOfNotNull(packageName, eventId?.toString()).toTypedArray()
+        val sql = "SELECT e.$COL_ID, e.$COL_PACKAGE, e.$COL_TIME, e.$COL_REASON, e.$COL_ALTERNATIVE, " +
+            "e.$COL_MINUTES, e.$COL_ACTUAL_MILLIS, e.$COL_QUICK_OPEN, " +
+            "(SELECT x.$COL_EDIT_NEW FROM $TABLE_EDITS x WHERE x.$COL_EDIT_EVENT_ID = e.$COL_ID " +
+            "AND x.$COL_EDIT_KIND = '$EDIT_TIME' ORDER BY x.$COL_EDIT_ID DESC LIMIT 1) " +
+            "FROM $TABLE_EVENTS e WHERE $where ORDER BY e.$COL_TIME ${if (newestFirst) "DESC" else "ASC"}"
+        return db.readableDatabase.rawQuery(sql, args).use { c ->
             buildList {
                 while (c.moveToNext()) {
+                    val recorded = if (c.isNull(6)) null else c.getLong(6)
+                    val edited = if (c.isNull(8)) null else c.getLong(8)
                     add(
                         OpenEvent(
                             id = c.getLong(0),
@@ -166,17 +211,23 @@ class AppRepository private constructor(context: Context) {
                             reason = if (c.isNull(3)) null else c.getString(3),
                             alternative = if (c.isNull(4)) null else c.getString(4),
                             intendedMinutes = if (c.isNull(5)) null else c.getInt(5),
-                            actualMillis = if (c.isNull(6)) null else c.getLong(6),
-                            quickOpen = c.getInt(7) != 0
+                            actualMillis = edited ?: recorded,
+                            quickOpen = c.getInt(7) != 0,
+                            recordedActualMillis = recorded,
+                            timeEdited = edited != null
                         )
                     )
                 }
             }
         }
+    }
+
+    private fun queryEvent(eventId: Long): OpenEvent? =
+        queryEvents(packageName = null, newestFirst = false, eventId = eventId).firstOrNull()
 
     private fun queryCounts(): Map<String, Int> =
         db.readableDatabase.rawQuery(
-            "SELECT $COL_PACKAGE, COUNT(*) FROM $TABLE_EVENTS GROUP BY $COL_PACKAGE", null
+            "SELECT e.$COL_PACKAGE, COUNT(*) FROM $TABLE_EVENTS e WHERE $NOT_DELETED GROUP BY e.$COL_PACKAGE", null
         ).use { c ->
             buildMap {
                 while (c.moveToNext()) put(c.getString(0), c.getInt(1))
@@ -184,7 +235,7 @@ class AppRepository private constructor(context: Context) {
         }
 
     private class EventDbHelper(context: Context) :
-        SQLiteOpenHelper(context, "iknowwhy.db", null, 4) {
+        SQLiteOpenHelper(context, "iknowwhy.db", null, 5) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE $TABLE_EVENTS (" +
@@ -199,6 +250,24 @@ class AppRepository private constructor(context: Context) {
             )
             db.execSQL("CREATE INDEX idx_events_package ON $TABLE_EVENTS($COL_PACKAGE)")
             db.execSQL("CREATE INDEX idx_events_time ON $TABLE_EVENTS($COL_TIME)")
+            createEditsTable(db)
+        }
+
+        /**
+         * Change log for corrections the user makes to their history. Rows in [TABLE_EVENTS] are
+         * never rewritten by an edit, so the original recording is always kept.
+         */
+        private fun createEditsTable(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE $TABLE_EDITS (" +
+                    "$COL_EDIT_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "$COL_EDIT_EVENT_ID INTEGER NOT NULL, " +
+                    "$COL_EDIT_KIND TEXT NOT NULL, " +
+                    "$COL_EDIT_PREVIOUS INTEGER, " +
+                    "$COL_EDIT_NEW INTEGER, " +
+                    "$COL_EDIT_TIME INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE INDEX idx_edits_event ON $TABLE_EDITS($COL_EDIT_EVENT_ID)")
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -215,6 +284,7 @@ class AppRepository private constructor(context: Context) {
             if (oldVersion < 4) {
                 db.execSQL("ALTER TABLE $TABLE_EVENTS ADD COLUMN $COL_QUICK_OPEN INTEGER NOT NULL DEFAULT 0")
             }
+            if (oldVersion < 5) createEditsTable(db)
         }
     }
 
@@ -235,6 +305,20 @@ class AppRepository private constructor(context: Context) {
         private const val COL_ACTUAL_MILLIS = "actual_millis"
         private const val COL_QUICK_OPEN = "quick_open"
 
+        private const val TABLE_EDITS = "event_edits"
+        private const val COL_EDIT_ID = "id"
+        private const val COL_EDIT_EVENT_ID = "event_id"
+        private const val COL_EDIT_KIND = "kind"
+        private const val COL_EDIT_PREVIOUS = "previous_value"
+        private const val COL_EDIT_NEW = "new_value"
+        private const val COL_EDIT_TIME = "edited_at_millis"
+        private const val EDIT_TIME = "time"
+        private const val EDIT_DELETE = "delete"
+
+        /** Filter for the events table aliased as `e`: leaves out opens the user deleted. */
+        private const val NOT_DELETED =
+            "NOT EXISTS (SELECT 1 FROM $TABLE_EDITS d WHERE d.$COL_EDIT_EVENT_ID = e.$COL_ID AND d.$COL_EDIT_KIND = '$EDIT_DELETE')"
+
         @Volatile
         private var instance: AppRepository? = null
 
@@ -249,6 +333,8 @@ class AppRepository private constructor(context: Context) {
  * One confirmed open. Answer fields are null for events logged before the gate form existed;
  * [actualMillis] is null for events logged before session timing existed.
  * A [quickOpen] skipped the questions, so it has no answers but is still timed.
+ * [actualMillis] includes the user's latest correction; [recordedActualMillis] is what was
+ * originally recorded, and [timeEdited] says whether a correction applies.
  */
 data class OpenEvent(
     val id: Long,
@@ -258,5 +344,7 @@ data class OpenEvent(
     val alternative: String?,
     val intendedMinutes: Int?,
     val actualMillis: Long?,
-    val quickOpen: Boolean = false
+    val quickOpen: Boolean = false,
+    val recordedActualMillis: Long? = actualMillis,
+    val timeEdited: Boolean = false
 )

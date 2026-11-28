@@ -108,7 +108,14 @@ class MainActivity : ComponentActivity() {
 
                 app != null -> {
                     val history = remember(app.packageName) { viewModel.history(app.packageName) }
-                    AppDetailScreen(app = app, icons = viewModel.icons, history = history, onBack = goBack)
+                    AppDetailScreen(
+                        app = app,
+                        icons = viewModel.icons,
+                        history = history,
+                        onEditTime = viewModel::editSessionTime,
+                        onDeleteOpen = viewModel::deleteOpen,
+                        onBack = goBack
+                    )
                 }
 
                 else -> stateHolder.SaveableStateProvider(LIST) {

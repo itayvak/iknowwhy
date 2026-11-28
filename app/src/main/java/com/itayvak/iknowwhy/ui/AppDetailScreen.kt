@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +37,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itayvak.iknowwhy.R
 import com.itayvak.iknowwhy.data.OpenEvent
+import com.itayvak.iknowwhy.data.isOverPlanInHistory
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.ZoneId
@@ -62,6 +66,8 @@ fun AppDetailScreen(
     app: InstalledApp,
     icons: AppIconLoader,
     history: Flow<List<OpenEvent>>,
+    onEditTime: (eventId: Long, actualMillis: Long) -> Unit,
+    onDeleteOpen: (eventId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -111,13 +117,18 @@ fun AppDetailScreen(
 
             tab == 1 -> StatsTab(events = list, contentPadding = innerPadding)
 
-            else -> HistoryTab(events = list, innerPadding = innerPadding)
+            else -> HistoryTab(events = list, innerPadding = innerPadding, onEditTime = onEditTime, onDeleteOpen = onDeleteOpen)
         }
     }
 }
 
 @Composable
-private fun HistoryTab(events: List<OpenEvent>, innerPadding: PaddingValues) {
+private fun HistoryTab(
+    events: List<OpenEvent>,
+    innerPadding: PaddingValues,
+    onEditTime: (eventId: Long, actualMillis: Long) -> Unit,
+    onDeleteOpen: (eventId: Long) -> Unit
+) {
     if (events.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
             Text(
@@ -140,7 +151,13 @@ private fun HistoryTab(events: List<OpenEvent>, innerPadding: PaddingValues) {
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(events, key = { it.id }) { event -> OpenEventCard(event) }
+        items(events, key = { it.id }) { event ->
+            OpenEventCard(
+                event = event,
+                onEditTime = { onEditTime(event.id, it) },
+                onDelete = { onDeleteOpen(event.id) }
+            )
+        }
     }
 }
 
@@ -148,7 +165,9 @@ private val dateTimeFormatter: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 @Composable
-private fun OpenEventCard(event: OpenEvent) {
+private fun OpenEventCard(event: OpenEvent, onEditTime: (Long) -> Unit, onDelete: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    var dialog by rememberSaveable { mutableStateOf(CardDialog.NONE) }
     val dateTime = remember(event.timestampMillis) {
         Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault()).format(dateTimeFormatter)
     }
@@ -180,6 +199,21 @@ private fun OpenEventCard(event: OpenEvent) {
                         )
                     }
                 }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.history_more))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.history_menu_edit_time)) },
+                            onClick = { menuOpen = false; dialog = CardDialog.EDIT_TIME }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.history_menu_delete), color = MaterialTheme.colorScheme.error) },
+                            onClick = { menuOpen = false; dialog = CardDialog.DELETE }
+                        )
+                    }
+                }
             }
 
             if (event.intendedMinutes != null) {
@@ -188,6 +222,16 @@ private fun OpenEventCard(event: OpenEvent) {
             } else if (event.quickOpen && event.actualMillis != null) {
                 Spacer(Modifier.height(16.dp))
                 TimeStat(stringResource(R.string.history_actual), formatDuration(event.actualMillis))
+            }
+            if (event.timeEdited) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = event.recordedActualMillis?.let {
+                        stringResource(R.string.history_edited_from, formatDuration(it))
+                    } ?: stringResource(R.string.history_edited_untimed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (event.quickOpen) {
@@ -210,12 +254,27 @@ private fun OpenEventCard(event: OpenEvent) {
             }
         }
     }
+
+    when (dialog) {
+        CardDialog.NONE -> Unit
+        CardDialog.EDIT_TIME -> EditTimeDialog(
+            currentMillis = event.actualMillis,
+            onDismiss = { dialog = CardDialog.NONE },
+            onSave = { dialog = CardDialog.NONE; onEditTime(it) }
+        )
+        CardDialog.DELETE -> DeleteOpenDialog(
+            onDismiss = { dialog = CardDialog.NONE },
+            onDelete = { dialog = CardDialog.NONE; onDelete() }
+        )
+    }
 }
+
+private enum class CardDialog { NONE, EDIT_TIME, DELETE }
 
 /** Planned vs. actual session time, with a bar that turns to the error color once over plan. */
 @Composable
 private fun TimeComparison(plannedMillis: Long, actualMillis: Long?) {
-    val over = actualMillis != null && actualMillis > plannedMillis
+    val over = isOverPlanInHistory(actualMillis, plannedMillis)
     val actualColor = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
 
     Row(verticalAlignment = Alignment.Bottom) {

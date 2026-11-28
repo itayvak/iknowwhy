@@ -56,6 +56,14 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
 
     fun history(packageName: String) = repository.eventsFor(packageName)
 
+    fun editSessionTime(eventId: Long, actualMillis: Long) {
+        viewModelScope.launch { repository.editSessionTime(eventId, actualMillis) }
+    }
+
+    fun deleteOpen(eventId: Long) {
+        viewModelScope.launch { repository.deleteOpen(eventId) }
+    }
+
     /** Labels only; icons are loaded per visible row by [AppIconLoader]. */
     private suspend fun loadApps(): List<InstalledApp> = withContext(Dispatchers.IO) {
         val app = getApplication<Application>()
