@@ -48,6 +48,9 @@ class AppGateService : AccessibilityService() {
     private var sessionLabel = ""
     private var sessionPlannedMillis: Long? = null
 
+    /** Whether this session already got its over-plan alert (or started over plan). */
+    private var overAlertSent = false
+
     /** What's needed to continue a session later: its history row, time used and plan. */
     private class EndedSession(val eventId: Deferred<Long>, val elapsedMillis: Long, val plannedMillis: Long?)
 
@@ -178,6 +181,8 @@ class AppGateService : AccessibilityService() {
         session.start(packageName, now(), alreadyElapsed)
         sessionLabel = labelFor(packageName)
         sessionPlannedMillis = plannedMillis
+        // Continuing a session that was already over doesn't alert again.
+        overAlertSent = SessionNotifier.isOverPlan(alreadyElapsed, plannedMillis)
         startNotifierTicker()
         // Periodic saves so a killed service loses at most one interval of session time.
         checkpointJob = scope.launch {
@@ -203,10 +208,18 @@ class AppGateService : AccessibilityService() {
         notifierJob = scope.launch {
             while (isActive && session.isRunning) {
                 refreshNotification()
+                maybeAlertOverPlan()
                 val remaining = sessionPlannedMillis?.let { it - session.elapsed(now()) }
                 delay(if (remaining != null && remaining in 1 until NOTIFICATION_REFRESH_MILLIS) remaining + 50 else NOTIFICATION_REFRESH_MILLIS)
             }
         }
+    }
+
+    private fun maybeAlertOverPlan() {
+        val planned = sessionPlannedMillis ?: return
+        if (overAlertSent || !SessionNotifier.isOverPlan(session.elapsed(now()), planned)) return
+        overAlertSent = true
+        if (repository.overPlanAlert.value) notifier.alertOverPlan(sessionLabel, planned)
     }
 
     private fun refreshNotification() {

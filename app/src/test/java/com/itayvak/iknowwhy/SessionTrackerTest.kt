@@ -80,4 +80,15 @@ class SessionTrackerTest {
         assertTrue(SessionNotifier.isOverPlan(elapsedMillis = 600_001, plannedMillis = 600_000))
         assertFalse(SessionNotifier.isOverPlan(elapsedMillis = 9_999_999, plannedMillis = null))
     }
+
+    @Test
+    fun overtimeLabelFitsTheChip() {
+        assertEquals("+1m", SessionNotifier.overtimeLabel(1))
+        assertEquals("+1m", SessionNotifier.overtimeLabel(60_000))
+        assertEquals("+3m", SessionNotifier.overtimeLabel(150_000))
+        assertEquals("+59m", SessionNotifier.overtimeLabel(59 * 60_000L))
+        assertEquals("+1h05m", SessionNotifier.overtimeLabel(65 * 60_000L))
+        assertTrue(SessionNotifier.overtimeLabel(23 * 3_600_000L + 59 * 60_000L).length < 7)
+        assertEquals("+23h", SessionNotifier.overtimeLabel(23 * 3_600_000L + 59 * 60_000L))
+    }
 }

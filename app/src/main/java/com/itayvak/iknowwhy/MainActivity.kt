@@ -100,6 +100,8 @@ class MainActivity : ComponentActivity() {
                     onGateTitleChange = viewModel::setGateTitle,
                     resumeWindowMinutes = viewModel.resumeWindowMinutes,
                     onResumeWindowMinutesChange = viewModel::setResumeWindowMinutes,
+                    overPlanAlert = viewModel.overPlanAlert,
+                    onOverPlanAlertChange = viewModel::setOverPlanAlert,
                     onClearAllData = viewModel::clearAllData,
                     onBack = goBack
                 )

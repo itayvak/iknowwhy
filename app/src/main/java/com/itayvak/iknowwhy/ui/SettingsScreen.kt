@@ -1,6 +1,11 @@
 package com.itayvak.iknowwhy.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,12 +52,15 @@ fun SettingsScreen(
     onGateTitleChange: (String) -> Unit,
     resumeWindowMinutes: StateFlow<Int>,
     onResumeWindowMinutesChange: (Int) -> Unit,
+    overPlanAlert: StateFlow<Boolean>,
+    onOverPlanAlertChange: (Boolean) -> Unit,
     onClearAllData: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val title by gateTitle.collectAsState()
     val resumeMinutes by resumeWindowMinutes.collectAsState()
+    val alertEnabled by overPlanAlert.collectAsState()
     val defaultTitle = stringResource(R.string.gate_title)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val focusManager = LocalFocusManager.current
@@ -141,6 +149,13 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(12.dp))
             ResumeWindowSetting(minutes = resumeMinutes, onMinutesChange = onResumeWindowMinutesChange)
+            Spacer(Modifier.height(20.dp))
+            SwitchSetting(
+                label = stringResource(R.string.settings_over_alert_label),
+                help = stringResource(R.string.settings_over_alert_help),
+                checked = alertEnabled,
+                onCheckedChange = onOverPlanAlertChange
+            )
 
             // Kept far from the everyday settings, at the very bottom.
             Spacer(Modifier.height(48.dp))
@@ -148,5 +163,24 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
             ClearDataSection(onClearAllData = onClearAllData)
         }
+    }
+}
+
+/** A settings row: label and explanation on the left, a switch on the right. Whole row toggles. */
+@Composable
+private fun SwitchSetting(label: String, help: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(2.dp))
+            Text(help, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(16.dp))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

@@ -31,6 +31,10 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
 
     fun setResumeWindowMinutes(minutes: Int) = repository.setResumeWindowMinutes(minutes)
 
+    val overPlanAlert = repository.overPlanAlert
+
+    fun setOverPlanAlert(enabled: Boolean) = repository.setOverPlanAlert(enabled)
+
     fun clearAllData() = repository.clearAllData()
 
     val icons = AppIconLoader(

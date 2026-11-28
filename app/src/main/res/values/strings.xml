@@ -16,6 +16,10 @@
 
     <string name="session_channel_name">Session timer</string>
     <string name="session_channel_description">Live timer while you use a tracked app</string>
+    <string name="over_alert_channel_name">Over-plan alert</string>
+    <string name="over_alert_channel_description">One-time alert when a session passes the time you planned</string>
+    <string name="over_alert_title">You\'re over your plan</string>
+    <string name="over_alert_text">You planned %1$s in %2$s.</string>
     <string name="session_planned">Planned %1$s</string>
     <string name="session_over_plan">Over your %1$s plan</string>
     <string name="session_no_plan">Quick open · no plan</string>
@@ -39,6 +43,8 @@
     <string name="settings_resume_label">Continue a session</string>
     <string name="settings_resume_help">If you leave a tracked app and come back within this time, the popup offers to continue the same session instead of starting a new one.</string>
     <string name="settings_resume_off">Off</string>
+    <string name="settings_over_alert_label">Alert when I go over my plan</string>
+    <string name="settings_over_alert_help">Vibrate once and show a short banner the moment a session passes the time you planned.</string>
     <string name="settings_section_danger">Danger zone</string>
     <string name="settings_clear_body">Permanently delete your open history, session times, tracked apps and settings.</string>
     <string name="settings_clear_button">Delete all data</string>

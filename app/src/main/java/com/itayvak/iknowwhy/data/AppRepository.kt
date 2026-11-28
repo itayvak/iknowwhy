@@ -55,6 +55,16 @@ class AppRepository private constructor(context: Context) {
         prefs.edit().putString(KEY_GATE_TITLE, title).apply()
     }
 
+    private val _overPlanAlert = MutableStateFlow(prefs.getBoolean(KEY_OVER_ALERT, true))
+
+    /** Whether to vibrate and show a banner once when a session passes its planned time. */
+    val overPlanAlert: StateFlow<Boolean> = _overPlanAlert.asStateFlow()
+
+    fun setOverPlanAlert(enabled: Boolean) {
+        _overPlanAlert.value = enabled
+        prefs.edit().putBoolean(KEY_OVER_ALERT, enabled).apply()
+    }
+
     private val _resumeWindowMinutes =
         MutableStateFlow(prefs.getInt(KEY_RESUME_MINUTES, DEFAULT_RESUME_MINUTES))
 
@@ -75,6 +85,7 @@ class AppRepository private constructor(context: Context) {
         _trackedApps.value = emptySet()
         _gateTitle.value = ""
         _resumeWindowMinutes.value = DEFAULT_RESUME_MINUTES
+        _overPlanAlert.value = true
         scope.launch {
             db.writableDatabase.apply {
                 delete(TABLE_EVENTS, null, null)
@@ -211,6 +222,7 @@ class AppRepository private constructor(context: Context) {
         private const val KEY_TRACKED = "packages"
         private const val KEY_GATE_TITLE = "gate_title"
         private const val KEY_RESUME_MINUTES = "resume_window_minutes"
+        private const val KEY_OVER_ALERT = "over_plan_alert"
         const val DEFAULT_RESUME_MINUTES = 3
         const val MAX_GATE_TITLE_LENGTH = 80
         private const val TABLE_EVENTS = "open_events"

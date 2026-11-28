@@ -30,6 +30,20 @@ class SessionNotifier(private val context: Context) {
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
+
+        // High importance so the over-plan alert pops up as a banner and vibrates once.
+        val alertChannel = NotificationChannel(
+            ALERT_CHANNEL_ID,
+            context.getString(R.string.over_alert_channel_name),
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = context.getString(R.string.over_alert_channel_description)
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 250, 120, 250)
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(alertChannel)
     }
 
     /**
@@ -51,7 +65,9 @@ class SessionNotifier(private val context: Context) {
         }
 
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_session)
+            // The status-bar chip's color is up to the system, so "over plan" is shown by its icon
+            // (? becomes !) and, on Android 16, by overtime text in place of the timer (below).
+            .setSmallIcon(if (over) R.drawable.ic_stat_over else R.drawable.ic_stat_session)
             .setContentTitle(appLabel)
             .setContentText(text)
             .setColor(if (over) COLOR_OVER else COLOR_NORMAL)
@@ -75,12 +91,32 @@ class SessionNotifier(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             builder.setRequestPromotedOngoing(true)
             if (plannedMillis != null) builder.setStyle(progressStyle(elapsedMillis, plannedMillis))
+            if (over && plannedMillis != null) builder.setShortCriticalText(overtimeLabel(elapsedMillis - plannedMillis))
         }
 
         manager.notify(NOTIFICATION_ID, builder.build())
     }
 
-    fun hide() = manager.cancel(NOTIFICATION_ID)
+    fun hide() {
+        manager.cancel(NOTIFICATION_ID)
+        manager.cancel(ALERT_NOTIFICATION_ID)
+    }
+
+    /** One-time nudge the moment a session passes its plan: a banner and a short vibration. */
+    fun alertOverPlan(appLabel: String, plannedMillis: Long) {
+        if (!manager.areNotificationsEnabled()) return
+        val res = context.resources
+        val notification = Notification.Builder(context, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_over)
+            .setContentTitle(context.getString(R.string.over_alert_title))
+            .setContentText(context.getString(R.string.over_alert_text, formatDuration(res, plannedMillis), appLabel))
+            .setColor(COLOR_OVER)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setTimeoutAfter(ALERT_TIMEOUT_MILLIS)
+            .build()
+        manager.notify(ALERT_NOTIFICATION_ID, notification)
+    }
 
     /** Bar toward the plan; once over, a red segment shows the overtime. */
     private fun progressStyle(elapsedMillis: Long, plannedMillis: Long): Notification.ProgressStyle {
@@ -100,11 +136,28 @@ class SessionNotifier(private val context: Context) {
     companion object {
         private const val CHANNEL_ID = "session_timer"
         private const val NOTIFICATION_ID = 1
+        private const val ALERT_CHANNEL_ID = "over_plan_alert"
+        private const val ALERT_NOTIFICATION_ID = 2
+        private const val ALERT_TIMEOUT_MILLIS = 10_000L
 
         private const val COLOR_NORMAL = 0xFF7B6CE0.toInt() // app violet, readable on light and dark
         private const val COLOR_OVER = 0xFFE5484D.toInt()   // red once over plan
 
         fun isOverPlan(elapsedMillis: Long, plannedMillis: Long?): Boolean =
             plannedMillis != null && elapsedMillis > plannedMillis
+
+        /**
+         * Overtime for the status-bar chip, e.g. "+3m" or "+1h05m". Kept under 7 characters so the
+         * chip always shows it whole. Rounds up, so the first second over already reads "+1m".
+         */
+        fun overtimeLabel(overMillis: Long): String {
+            val minutes = ((overMillis + 59_999) / 60_000).coerceAtLeast(1)
+            val hours = minutes / 60
+            return when {
+                hours == 0L -> "+${minutes}m"
+                hours < 10 -> "+${hours}h%02dm".format(minutes % 60)
+                else -> "+${hours}h" // "+10h05m" would be 7 characters, too long for the chip
+            }
+        }
     }
 }
