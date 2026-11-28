@@ -45,11 +45,14 @@ import kotlinx.coroutines.flow.StateFlow
 fun SettingsScreen(
     gateTitle: StateFlow<String>,
     onGateTitleChange: (String) -> Unit,
+    resumeWindowMinutes: StateFlow<Int>,
+    onResumeWindowMinutesChange: (Int) -> Unit,
     onClearAllData: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val title by gateTitle.collectAsState()
+    val resumeMinutes by resumeWindowMinutes.collectAsState()
     val defaultTitle = stringResource(R.string.gate_title)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val focusManager = LocalFocusManager.current
@@ -129,6 +132,15 @@ fun SettingsScreen(
                         .align(Alignment.CenterHorizontally)
                 )
             }
+
+            Spacer(Modifier.height(32.dp))
+            Text(
+                stringResource(R.string.settings_section_sessions),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(12.dp))
+            ResumeWindowSetting(minutes = resumeMinutes, onMinutesChange = onResumeWindowMinutesChange)
 
             // Kept far from the everyday settings, at the very bottom.
             Spacer(Modifier.height(48.dp))

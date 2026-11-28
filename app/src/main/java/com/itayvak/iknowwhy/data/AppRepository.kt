@@ -55,6 +55,17 @@ class AppRepository private constructor(context: Context) {
         prefs.edit().putString(KEY_GATE_TITLE, title).apply()
     }
 
+    private val _resumeWindowMinutes =
+        MutableStateFlow(prefs.getInt(KEY_RESUME_MINUTES, DEFAULT_RESUME_MINUTES))
+
+    /** How long after leaving a tracked app its session can still be continued; 0 = off. */
+    val resumeWindowMinutes: StateFlow<Int> = _resumeWindowMinutes.asStateFlow()
+
+    fun setResumeWindowMinutes(minutes: Int) {
+        _resumeWindowMinutes.value = minutes
+        prefs.edit().putInt(KEY_RESUME_MINUTES, minutes).apply()
+    }
+
     /**
      * Deletes everything the app has saved: the open/session log, the tracked-apps list and
      * settings. A session in progress keeps running but no longer has a row to write to.
@@ -63,6 +74,7 @@ class AppRepository private constructor(context: Context) {
         prefs.edit().clear().apply()
         _trackedApps.value = emptySet()
         _gateTitle.value = ""
+        _resumeWindowMinutes.value = DEFAULT_RESUME_MINUTES
         scope.launch {
             db.writableDatabase.apply {
                 delete(TABLE_EVENTS, null, null)
@@ -198,6 +210,8 @@ class AppRepository private constructor(context: Context) {
     companion object {
         private const val KEY_TRACKED = "packages"
         private const val KEY_GATE_TITLE = "gate_title"
+        private const val KEY_RESUME_MINUTES = "resume_window_minutes"
+        const val DEFAULT_RESUME_MINUTES = 3
         const val MAX_GATE_TITLE_LENGTH = 80
         private const val TABLE_EVENTS = "open_events"
         private const val COL_ID = "id"

@@ -49,6 +49,8 @@ private val QuickMinutes = listOf(5, 10, 15)
 fun GateOverlay(
     title: String,
     appLabel: String,
+    resumeOffer: ResumeOffer?,
+    onContinue: () -> Unit,
     onConfirm: (GateAnswers) -> Unit,
     onDecline: () -> Unit,
     modifier: Modifier = Modifier
@@ -84,6 +86,16 @@ fun GateOverlay(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(32.dp))
+            if (resumeOffer != null) {
+                ResumeCard(offer = resumeOffer, onContinue = onContinue)
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    stringResource(R.string.gate_resume_or_new),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+            }
 
             OutlinedTextField(
                 value = reason,

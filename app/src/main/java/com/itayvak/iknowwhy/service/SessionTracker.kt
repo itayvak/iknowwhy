@@ -18,9 +18,10 @@ class SessionTracker {
     private var accumulatedMillis = 0L
     private var segmentStart: Long? = null
 
-    fun start(packageName: String, now: Long) {
+    /** Starts timing [packageName]; [alreadyElapsed] continues a session that was used before. */
+    fun start(packageName: String, now: Long, alreadyElapsed: Long = 0L) {
         this.packageName = packageName
-        accumulatedMillis = 0L
+        accumulatedMillis = alreadyElapsed
         segmentStart = now
     }
 

@@ -35,6 +35,10 @@
     <string name="settings_gate_title_help">Shown at the top of the popup before a tracked app opens. Leave empty for the default. %1$d/%2$d</string>
     <string name="settings_reset_default">Reset to default</string>
     <string name="settings_preview">Preview</string>
+    <string name="settings_section_sessions">Sessions</string>
+    <string name="settings_resume_label">Continue a session</string>
+    <string name="settings_resume_help">If you leave a tracked app and come back within this time, the popup offers to continue the same session instead of starting a new one.</string>
+    <string name="settings_resume_off">Off</string>
     <string name="settings_section_danger">Danger zone</string>
     <string name="settings_clear_body">Permanently delete your open history, session times, tracked apps and settings.</string>
     <string name="settings_clear_button">Delete all data</string>
@@ -82,6 +86,18 @@
     <string name="history_no_answers">Opened before the form existed, so there are no answers.</string>
 
     <string name="gate_title">Are you sure?</string>
+    <string name="gate_resume_title">Continue your session?</string>
+    <string name="gate_resume_body_planned">%1$s of your %2$s plan used</string>
+    <string name="gate_resume_body_over">%1$s used, already over your %2$s plan</string>
+    <string name="gate_resume_body_quick">%1$s used (quick open)</string>
+    <string name="gate_resume_left">Left %1$s</string>
+    <string name="gate_resume_just_now">just now</string>
+    <plurals name="gate_resume_minutes_ago">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d min ago</item>
+    </plurals>
+    <string name="gate_resume_button">Continue session</string>
+    <string name="gate_resume_or_new">Or start a new session</string>
     <string name="gate_reason_label">Why am I opening %1$s?</string>
     <string name="gate_alternative_label">What else could I do instead?</string>
     <string name="gate_minutes_label">How long do I want to spend?</string>

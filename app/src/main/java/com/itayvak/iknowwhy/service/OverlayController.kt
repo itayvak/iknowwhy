@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.itayvak.iknowwhy.data.GateAnswers
 import com.itayvak.iknowwhy.ui.GateOverlay
+import com.itayvak.iknowwhy.ui.ResumeOffer
 import com.itayvak.iknowwhy.ui.theme.IKnowWhyTheme
 
 /** Adds / removes the full-screen gate window above whatever app is in front. */
@@ -26,6 +27,8 @@ class OverlayController(private val service: AccessibilityService) {
     fun show(
         title: String,
         appLabel: String,
+        resumeOffer: ResumeOffer?,
+        onContinue: () -> Unit,
         onConfirm: (GateAnswers) -> Unit,
         onQuickOpen: () -> Unit,
         onDecline: () -> Unit
@@ -67,6 +70,8 @@ class OverlayController(private val service: AccessibilityService) {
                         GateOverlay(
                             title = title,
                             appLabel = appLabel,
+                            resumeOffer = resumeOffer,
+                            onContinue = onContinue,
                             onConfirm = onConfirm,
                             onDecline = onDecline
                         )

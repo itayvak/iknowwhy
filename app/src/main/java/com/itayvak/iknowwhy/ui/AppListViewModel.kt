@@ -27,6 +27,10 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
 
     fun setGateTitle(title: String) = repository.setGateTitle(title)
 
+    val resumeWindowMinutes = repository.resumeWindowMinutes
+
+    fun setResumeWindowMinutes(minutes: Int) = repository.setResumeWindowMinutes(minutes)
+
     fun clearAllData() = repository.clearAllData()
 
     val icons = AppIconLoader(

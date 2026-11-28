@@ -98,6 +98,8 @@ class MainActivity : ComponentActivity() {
                 current == SETTINGS -> SettingsScreen(
                     gateTitle = viewModel.gateTitle,
                     onGateTitleChange = viewModel::setGateTitle,
+                    resumeWindowMinutes = viewModel.resumeWindowMinutes,
+                    onResumeWindowMinutesChange = viewModel::setResumeWindowMinutes,
                     onClearAllData = viewModel::clearAllData,
                     onBack = goBack
                 )

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import com.itayvak.iknowwhy.R
 import com.itayvak.iknowwhy.data.AppRepository
 import com.itayvak.iknowwhy.data.GateAnswers
+import com.itayvak.iknowwhy.ui.ResumeOffer
 import com.itayvak.iknowwhy.ui.theme.GoogleSansFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -46,6 +47,14 @@ class AppGateService : AccessibilityService() {
     private var notifierJob: Job? = null
     private var sessionLabel = ""
     private var sessionPlannedMillis: Long? = null
+
+    /** What's needed to continue a session later: its history row, time used and plan. */
+    private class EndedSession(val eventId: Deferred<Long>, val elapsedMillis: Long, val plannedMillis: Long?)
+
+    private val recentSessions = RecentSessions<EndedSession>()
+
+    /** The session the open gate's card offers to continue, captured when the gate appeared. */
+    private var offeredSession: EndedSession? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -101,13 +110,25 @@ class AppGateService : AccessibilityService() {
         when (decision) {
             GateState.Decision.Keep -> Unit
             GateState.Decision.Hide -> overlay.hide()
-            is GateState.Decision.Show -> overlay.show(
-                title = repository.gateTitle.value.trim().ifEmpty { getString(R.string.gate_title) },
-                appLabel = labelFor(decision.packageName),
-                onConfirm = ::onConfirm,
-                onQuickOpen = { onConfirm(null) },
-                onDecline = ::onDecline
-            )
+            is GateState.Decision.Show -> {
+                val recent = recentSessions.get(
+                    decision.packageName,
+                    now(),
+                    windowMillis = repository.resumeWindowMinutes.value * 60_000L
+                )
+                offeredSession = recent?.value
+                overlay.show(
+                    title = repository.gateTitle.value.trim().ifEmpty { getString(R.string.gate_title) },
+                    appLabel = labelFor(decision.packageName),
+                    resumeOffer = recent?.let {
+                        ResumeOffer(it.value.elapsedMillis, it.value.plannedMillis, it.endedAgoMillis)
+                    },
+                    onContinue = ::onContinue,
+                    onConfirm = ::onConfirm,
+                    onQuickOpen = { onConfirm(null) },
+                    onDecline = ::onDecline
+                )
+            }
         }
     }
 
@@ -118,6 +139,20 @@ class AppGateService : AccessibilityService() {
         if (confirmed != null) startSession(confirmed, answers)
     }
 
+    /** Picks up the app's recently ended session: same history entry, timer from where it stopped. */
+    private fun onContinue() {
+        val confirmed = gate.confirm()
+        overlay.hide()
+        if (confirmed == null) return
+        // Use exactly what the card offered, even if the 3 minutes ran out while the gate was open.
+        val ended = offeredSession ?: return startSession(confirmed, answers = null)
+        offeredSession = null
+        recentSessions.remove(confirmed)
+        endSession()
+        Log.d(TAG, "session for $confirmed continued at ${ended.elapsedMillis} ms")
+        beginTracking(confirmed, ended.eventId, ended.elapsedMillis, ended.plannedMillis)
+    }
+
     private fun onDecline() {
         gate.dismiss()
         overlay.hide()
@@ -126,11 +161,23 @@ class AppGateService : AccessibilityService() {
 
     private fun startSession(packageName: String, answers: GateAnswers?) {
         endSession()
-        sessionEventId = repository.logOpenAsync(packageName, answers)
-        session.start(packageName, now())
+        // A fresh session replaces any recent one for this app; it can no longer be continued.
+        recentSessions.remove(packageName)
         Log.d(TAG, "session for $packageName started")
+        beginTracking(
+            packageName,
+            eventId = repository.logOpenAsync(packageName, answers),
+            alreadyElapsed = 0L,
+            plannedMillis = answers?.intendedMinutes?.let { it * 60_000L }
+        )
+    }
+
+    /** Times [packageName] into history row [eventId], starting from [alreadyElapsed]. */
+    private fun beginTracking(packageName: String, eventId: Deferred<Long>, alreadyElapsed: Long, plannedMillis: Long?) {
+        sessionEventId = eventId
+        session.start(packageName, now(), alreadyElapsed)
         sessionLabel = labelFor(packageName)
-        sessionPlannedMillis = answers?.intendedMinutes?.let { it * 60_000L }
+        sessionPlannedMillis = plannedMillis
         startNotifierTicker()
         // Periodic saves so a killed service loses at most one interval of session time.
         checkpointJob = scope.launch {
@@ -178,8 +225,14 @@ class AppGateService : AccessibilityService() {
         notifierJob?.cancel()
         notifierJob = null
         if (session.isActive) notifier.hide()
+        val packageName = session.packageName
         val total = session.end(now()) ?: return
-        sessionEventId?.let { repository.saveSessionDuration(it, total) }
+        sessionEventId?.let { eventId ->
+            repository.saveSessionDuration(eventId, total)
+            if (packageName != null) {
+                recentSessions.put(packageName, EndedSession(eventId, total, sessionPlannedMillis), endedAt = now())
+            }
+        }
         sessionEventId = null
     }
 
